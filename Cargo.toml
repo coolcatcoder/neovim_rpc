@@ -1,0 +1,7 @@
+[package]
+name = "neovim_rpc"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+rmp = "0.8.15"
