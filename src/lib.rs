@@ -4,10 +4,7 @@ use std::{
     os::unix::net::UnixStream,
 };
 
-use rmp::{
-    decode::{read_array_len, read_int, read_nil},
-    encode::{RmpWrite, ValueWriteError, write_array_len, write_str, write_uint},
-};
+use rmp::encode::{RmpWrite, ValueWriteError, write_array_len, write_str, write_uint};
 
 pub enum Message {
     Request {
@@ -28,6 +25,8 @@ struct NeovimMethod<'a, T: ArgumentRecursion> {
     identifier: &'a str,
     arguments: T,
 }
+// Make a trait with an associated type. GAT. That type can be a future for async, or just T for
+// non-async. All functions wrap their return in the GAT. Something Something.
 impl<'a, T: ArgumentRecursion> NeovimMethod<'a, T> {
     fn arg<New: RmpSerialize>(self, new: New) -> NeovimMethod<'a, (New, T)> {
         NeovimMethod {
@@ -126,18 +125,6 @@ impl Neovim {
             .execute()
             .unwrap();
     }
-
-    pub fn testing_reading(&mut self) {
-        let array_len = read_array_len(&mut self.stream).unwrap();
-        assert_eq!(array_len, 4);
-        let message_type: u8 = read_int(&mut self.stream).unwrap();
-        assert_eq!(message_type, 1);
-        let message_id: u32 = read_int(&mut self.stream).unwrap();
-        read_nil(&mut self.stream).unwrap();
-        read_nil(&mut self.stream).unwrap();
-
-        //panic!("message_id: {message_id}");
-    }
 }
 
 #[derive(Debug)]
@@ -152,10 +139,6 @@ mod tests {
 
     #[test]
     fn connection() {
-        // From this we can deduce that there should only be one plugin per unix stream.
-        // That or we run all rust plugins from this one plugin.
-        // I think we can do the former by using startserver from vimscript and then getting lua to
-        // run the rust program and pass via args the unixstream address created by startserver.
         let mut neovim = Neovim::connect().unwrap();
 
         neovim.testing();
